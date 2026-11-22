@@ -23,6 +23,19 @@ df["val_bpb"] = pd.to_numeric(df["val_bpb"], errors="coerce")
 df["memory_gb"] = pd.to_numeric(df["memory_gb"], errors="coerce")
 df["status"] = df["status"].str.strip().str.upper()
 
+# A row only carries a measurement if val_bpb parsed to a positive number.
+# Crashes are logged as 0.000000 (program.md); a hand-edited or truncated
+# line can also leave the cell empty or unparsable, which becomes NaN above.
+# Such rows must not become the baseline or the "best" result, so every
+# statistic below is taken over measured rows only.
+measured = df["val_bpb"].notna() & (df["val_bpb"] > 0)
+unmeasured = df[(df["status"] != "CRASH") & ~measured]
+if not unmeasured.empty:
+    print(f"[WARN] {len(unmeasured)} non-crash row(s) have no usable val_bpb "
+          f"and are left out of the statistics (results.tsv rows, 0-based):")
+    for i, row in unmeasured.iterrows():
+        print(f"  #{i:3d}  status={row['status']}  commit={row.get('commit', '?')}")
+
 print(f"Total experiments: {len(df)}")
 print(f"Columns: {list(df.columns)}")
 print(df.head(10))
@@ -42,7 +55,7 @@ if n_decided > 0:
 print("\n" + "="*80 + "\n")
 
 # Show all KEPT experiments (the improvements that stuck)
-kept = df[df["status"] == "KEEP"].copy()
+kept = df[(df["status"] == "KEEP") & measured].copy()
 print(f"KEPT experiments ({len(kept)} total):\n")
 for i, row in kept.iterrows():
     bpb = row["val_bpb"]
@@ -59,13 +72,14 @@ print("\n" + "="*80 + "\n")
 
 fig, ax = plt.subplots(figsize=(16, 8))
 
-# Filter out crashes for plotting. A crash is recorded as val_bpb 0.000000
-# (program.md), so it must never serve as the baseline.
-valid = df[df["status"] != "CRASH"].copy()
+# Filter out crashes (and any row without a usable val_bpb) for plotting.
+# A crash is recorded as val_bpb 0.000000 (program.md), so it must never
+# serve as the baseline.
+valid = df[(df["status"] != "CRASH") & measured].copy()
 valid = valid.reset_index(drop=True)
 
 if valid.empty:
-    print("[ERROR] Every experiment in results.tsv crashed; there is no baseline to plot against.")
+    print("[ERROR] No experiment in results.tsv produced a usable val_bpb; there is no baseline to plot against.")
     sys.exit(1)
 
 # The baseline is the first experiment that actually produced a val_bpb.
@@ -134,7 +148,7 @@ print("\n" + "="*80 + "\n")
 # Summary stats
 # Reuse the non-crash baseline from above: df.iloc[0] would be 0.0 whenever the
 # first run crashed, turning the improvement into -inf%.
-kept = df[df["status"] == "KEEP"].copy()
+kept = df[(df["status"] == "KEEP") & measured].copy()
 
 if kept.empty:
     print(f"Baseline val_bpb:  {baseline_bpb:.6f}")
@@ -163,7 +177,7 @@ print("\n" + "="*80 + "\n")
 
 # Each kept experiment's delta is measured vs the previous kept experiment's bpb
 # (since experiments are cumulative -- each one builds on the last kept state)
-kept = df[df["status"] == "KEEP"].copy()
+kept = df[(df["status"] == "KEEP") & measured].copy()
 
 if len(kept) < 2:
     print("Not enough KEEP experiments for delta analysis (need at least 2).")
