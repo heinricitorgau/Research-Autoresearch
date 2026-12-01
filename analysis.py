@@ -75,15 +75,17 @@ fig, ax = plt.subplots(figsize=(16, 8))
 # Filter out crashes (and any row without a usable val_bpb) for plotting.
 # A crash is recorded as val_bpb 0.000000 (program.md), so it must never
 # serve as the baseline.
+# The original results.tsv row index is kept (no reset_index), so the x-axis
+# "Experiment #" is the same number printed as "#i" in the text output above;
+# renumbering after dropping crashes would shift every later point left.
 valid = df[(df["status"] != "CRASH") & measured].copy()
-valid = valid.reset_index(drop=True)
 
 if valid.empty:
     print("[ERROR] No experiment in results.tsv produced a usable val_bpb; there is no baseline to plot against.")
     sys.exit(1)
 
 # The baseline is the first experiment that actually produced a val_bpb.
-baseline_bpb = valid.loc[0, "val_bpb"]
+baseline_bpb = valid["val_bpb"].iloc[0]
 
 # Only plot points at or below baseline (the interesting region)
 below = valid[valid["val_bpb"] <= baseline_bpb + 0.0005]
@@ -120,7 +122,7 @@ for idx, bpb in zip(kept_idx, kept_bpb):
 
 n_total = len(df)
 n_kept = len(df[df["status"] == "KEEP"])
-ax.set_xlabel("Experiment #", fontsize=12)
+ax.set_xlabel("Experiment # (results.tsv row, 0-based)", fontsize=12)
 ax.set_ylabel("Validation BPB (lower is better)", fontsize=12)
 ax.set_title(f"Autoresearch Progress: {n_total} Experiments, {n_kept} Kept Improvements", fontsize=14)
 ax.legend(loc="upper right", fontsize=9)
