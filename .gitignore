@@ -18,12 +18,13 @@ AGENTS.md
 # Experimental code/artifacts
 dev/
 
-# Results file
+# Results file, and the plot analysis.py draws from it
 results.tsv
+progress.png
 
 # Run logs and sweep artifacts
-run.log
-run.err.log
-run_seed*.log
+# run*.log covers run.log, run.err.log, run_seed*.log and any other
+# run<tag>.log a launcher writes (CLAUDE.md / CONTRIBUTING.md: run*.log)
+run*.log
 seedstatus.log
 *.pid
