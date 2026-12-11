@@ -18,7 +18,14 @@ if not os.path.exists(TSV_PATH):
     sys.exit(1)
 
 # Load the TSV (tab-separated, 5 columns: commit, val_bpb, memory_gb, status, description)
-df = pd.read_csv(TSV_PATH, sep="\t")
+# commit and description are text. Left to inference, an all-digit short hash
+# ("0123456") becomes an int and loses its leading zero, and an empty
+# description becomes NaN, which every print and plot label below would show
+# as the literal string "nan".
+df = pd.read_csv(TSV_PATH, sep="\t", dtype={"commit": str, "description": str})
+for col in ("commit", "description"):
+    if col in df.columns:
+        df[col] = df[col].fillna("")
 df["val_bpb"] = pd.to_numeric(df["val_bpb"], errors="coerce")
 df["memory_gb"] = pd.to_numeric(df["memory_gb"], errors="coerce")
 df["status"] = df["status"].str.strip().str.upper()
