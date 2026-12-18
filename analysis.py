@@ -8,6 +8,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
 
+import csv
 import os
 import sys
 
@@ -22,7 +23,12 @@ if not os.path.exists(TSV_PATH):
 # ("0123456") becomes an int and loses its leading zero, and an empty
 # description becomes NaN, which every print and plot label below would show
 # as the literal string "nan".
-df = pd.read_csv(TSV_PATH, sep="\t", dtype={"commit": str, "description": str})
+# program.md defines the file as plain tab-separated text with no quoting, so
+# a '"' in a description is an ordinary character. With pandas' default
+# quoting, a description starting with an unclosed '"' swallows the rows after
+# it (up to the next '"'), or aborts with "EOF inside string" if there is none.
+df = pd.read_csv(TSV_PATH, sep="\t", dtype={"commit": str, "description": str},
+                 quoting=csv.QUOTE_NONE)
 for col in ("commit", "description"):
     if col in df.columns:
         df[col] = df[col].fillna("")
