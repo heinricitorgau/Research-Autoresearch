@@ -27,8 +27,28 @@ if not os.path.exists(TSV_PATH):
 # a '"' in a description is an ordinary character. With pandas' default
 # quoting, a description starting with an unclosed '"' swallows the rows after
 # it (up to the next '"'), or aborts with "EOF inside string" if there is none.
-df = pd.read_csv(TSV_PATH, sep="\t", dtype={"commit": str, "description": str},
-                 quoting=csv.QUOTE_NONE)
+EXPECTED_COLUMNS = ["commit", "val_bpb", "memory_gb", "status", "description"]
+try:
+    df = pd.read_csv(TSV_PATH, sep="\t", dtype={"commit": str, "description": str},
+                     quoting=csv.QUOTE_NONE)
+except pd.errors.EmptyDataError:
+    # A 0-byte file (e.g. created with `touch`) has no header line at all.
+    print(f"[ERROR] '{TSV_PATH}' is empty; it needs at least the header line:")
+    print("  " + "\t".join(EXPECTED_COLUMNS))
+    sys.exit(1)
+
+# Header cells written by hand often pick up stray spaces ("val_bpb ") or a
+# BOM from a Windows editor. Strip those, then check the header up front:
+# a misnamed or comma-separated header would otherwise surface much later as
+# a bare KeyError: 'val_bpb' with no hint that the header is the problem.
+df.columns = [str(c).replace("\ufeff", "").strip() for c in df.columns]
+missing = [c for c in EXPECTED_COLUMNS if c not in df.columns]
+if missing:
+    print(f"[ERROR] '{TSV_PATH}' header is missing column(s): {', '.join(missing)}")
+    print(f"  found:    {list(df.columns)}")
+    print("  expected (tab-separated): " + "\t".join(EXPECTED_COLUMNS))
+    sys.exit(1)
+
 for col in ("commit", "description"):
     if col in df.columns:
         df[col] = df[col].fillna("")
