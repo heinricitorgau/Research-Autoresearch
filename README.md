@@ -161,7 +161,7 @@ If you want to get the project working first, treat this section as setting up a
 The repo now picks `cuda`, `mps` or `cpu` automatically based on the device. On NVIDIA GPUs it prefers the original CUDA-optimised path; on Apple Silicon it automatically falls back to PyTorch's built-in attention and more conservative optimizer / precision settings.
 Apple Silicon and CPU also automatically use a smaller default model and batch. The goal is to get the whole experiment loop running first, not to chase the original H100 configuration.
 
-The repo pins `Python 3.10` in [`.python-version`](.python-version). If you have `pyenv` or a compatible tool installed, it usually switches to this version automatically when you enter the project; if you don't have `pyenv`, skip the two lines below and use your existing Python 3.10 environment.
+The repo does not ship a `.python-version` file; the only version constraint is `requires-python = ">=3.10"` in `pyproject.toml`, which `uv sync` enforces. Entering the project therefore does not switch `pyenv` by itself: step 2 below runs `pyenv local 3.10`, which writes a `.python-version` in your own checkout. If you don't have `pyenv`, skip those two lines and use your existing Python 3.10 environment.
 
 ```bash
 # 1. Install uv (if you don't have it yet)

@@ -161,7 +161,7 @@
 這個 repo 現在會根據裝置自動選擇 `cuda`、`mps` 或 `cpu`。在 NVIDIA GPU 上會優先使用原本的 CUDA 最佳化路徑；在 Apple Silicon 上則會自動退回到 PyTorch 內建 attention 與較保守的 optimizer / precision 設定。
 另外，Apple Silicon 與 CPU 也會自動使用更小的預設模型與 batch，目標是先讓整個實驗回圈能跑通，而不是硬追原始 H100 配置。
 
-這個 repo 用 [`.python-version`](.python-version) 指定 `Python 3.10`。如果你有安裝 `pyenv` 或相容工具，進入專案時通常會自動切到這個版本；如果沒有安裝 `pyenv`，可以直接跳過下面那兩行，改用你現有的 Python 3.10 環境即可。
+這個 repo 沒有附 `.python-version` 檔；唯一的版本限制是 `pyproject.toml` 裡的 `requires-python = ">=3.10"`，由 `uv sync` 檢查。因此進入專案時 `pyenv` 不會自動切換版本：下面第 2 步的 `pyenv local 3.10` 會在你自己的工作目錄寫出一個 `.python-version`。如果沒有安裝 `pyenv`，可以直接跳過那兩行，改用你現有的 Python 3.10 環境即可。
 
 ```bash
 # 1. 安裝 uv（如果還沒有）
